@@ -35,6 +35,11 @@ postconf -e "smtpd_tls_loglevel = 1"
 postconf -e "local_recipient_maps="
 postconf -e "transport_maps = regexp:/etc/postfix/transport_regexp"
 
+cat > /etc/postfix/virtual_alias_regexp <<EOF
+/^support@adventuremeets\.com$/ support@fringecoding.com
+EOF
+postconf -e "virtual_alias_maps = regexp:/etc/postfix/virtual_alias_regexp"
+
 if [ -n "${DKIM_DOMAIN}" ]; then
   mkdir -p /etc/opendkim/keys/${DKIM_DOMAIN}
   chown -R opendkim:opendkim /etc/opendkim
