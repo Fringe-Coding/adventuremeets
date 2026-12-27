@@ -51,10 +51,11 @@ export function defaultPendingAction(
       if (canManageMeet) return MeetActionsEnum.Attendees;
       return MeetActionsEnum.Details;
     case MeetStatusEnum.Closed:
-      if (isOrganizer && !meet?.checkinCompleted) {
+      if (!canManageMeet) return MeetActionsEnum.Details;
+      if (meet?.checkinCompleted) return MeetActionsEnum.Details;
+      if (isOrganizer && isSameMeetDayOrLater(meet))
         return MeetActionsEnum.Checkin;
-      }
-      return MeetActionsEnum.Details;
+      return MeetActionsEnum.Attendees;
     case MeetStatusEnum.Completed:
       return MeetActionsEnum.Details;
     default:
