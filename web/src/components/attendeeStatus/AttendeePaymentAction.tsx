@@ -7,7 +7,7 @@ type AttendeePaymentActionProps = {
   amountDueCents: number;
   amountPaidCents: number;
   inStatusBox?: boolean;
-  paymentProvider?: "stitch" | "payfast" | null;
+  paymentProvider?: "stitch" | "payfast" | "paystack" | null;
 };
 
 export function AttendeePaymentAction({
@@ -36,8 +36,8 @@ export function AttendeePaymentAction({
             const result = await paymentLink.mutateAsync({
               meetCode,
               attendeeId,
-              ...(paymentProvider === "payfast"
-                ? { provider: "payfast" as const }
+              ...(paymentProvider && paymentProvider !== "stitch"
+                ? { provider: paymentProvider }
                 : {}),
             });
             window.location.assign(

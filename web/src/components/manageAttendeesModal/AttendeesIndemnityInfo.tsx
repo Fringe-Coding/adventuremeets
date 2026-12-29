@@ -39,7 +39,7 @@ type AttendeesIndemnityInfoProps = {
     attendeeId: string;
     paymentId: string;
     link: string;
-    provider?: "stitch" | "payfast";
+    provider?: "stitch" | "payfast" | "paystack";
   }) => void;
   guests?: number | null;
   guestOfLabel?: string | null;

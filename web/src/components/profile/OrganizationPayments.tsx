@@ -14,7 +14,9 @@ export function OrganizationPayments() {
   const { currentOrganizationId } = useCurrentOrganization();
   const { data, isLoading, error, saveSettings, isSaving, saveError } =
     useOrganizationPaymentSettings(currentOrganizationId);
-  const [provider, setProvider] = useState<"stitch" | "payfast" | null>(null);
+  const [provider, setProvider] = useState<
+    "stitch" | "payfast" | "paystack" | null
+  >(null);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [baseUrl, setBaseUrl] = useState("https://express.stitch.money");
@@ -66,12 +68,18 @@ export function OrganizationPayments() {
           label="Payment provider"
           value={provider ?? ""}
           onChange={(event) => {
-            const selected = event.target.value as "stitch" | "payfast" | "";
+            const selected = event.target.value as
+              | "stitch"
+              | "payfast"
+              | "paystack"
+              | "";
             setProvider(selected || null);
             setBaseUrl(
-              selected === "payfast"
-                ? "https://sandbox.payfast.co.za"
-                : "https://express.stitch.money",
+              selected === "paystack"
+                ? "https://api.paystack.co"
+                : selected === "payfast"
+                  ? "https://sandbox.payfast.co.za"
+                  : "https://express.stitch.money",
             );
             setClientId("");
             setClientSecret("");
@@ -82,21 +90,30 @@ export function OrganizationPayments() {
           <MenuItem value="">None</MenuItem>
           <MenuItem value="stitch">Stitch</MenuItem>
           <MenuItem value="payfast">PayFast</MenuItem>
+          <MenuItem value="paystack">Paystack</MenuItem>
         </TextField>
         {provider ? (
           <>
+            {provider !== "paystack" && (
+              <TextField
+                label={provider === "payfast" ? "Merchant ID" : "Client ID"}
+                value={clientId}
+                helperText={
+                  provider === "payfast"
+                    ? "The 8-digit PayFast merchant ID"
+                    : undefined
+                }
+                onChange={(event) => setClientId(event.target.value)}
+              />
+            )}
             <TextField
-              label={provider === "payfast" ? "Merchant ID" : "Client ID"}
-              value={clientId}
-              helperText={
-                provider === "payfast"
-                  ? "The 8-digit PayFast merchant ID"
-                  : undefined
+              label={
+                provider === "paystack"
+                  ? "Secret key"
+                  : provider === "payfast"
+                    ? "Merchant key"
+                    : "Client secret"
               }
-              onChange={(event) => setClientId(event.target.value)}
-            />
-            <TextField
-              label={provider === "payfast" ? "Merchant key" : "Client secret"}
               type="password"
               value={clientSecret}
               helperText={
@@ -122,12 +139,20 @@ export function OrganizationPayments() {
               helperText={
                 data?.paymentProvider === provider && data.hasWebhookSecret
                   ? "Leave blank to keep the saved secret"
-                  : provider === "payfast"
-                    ? "Enter the PayFast security passphrase used to sign checkout and notifications"
-                    : "Enter the signing secret from Stitch to verify payment notifications"
+                  : provider === "paystack"
+                    ? "Enter the Paystack webhook signing secret (whsec_) from Developers > API configuration"
+                    : provider === "payfast"
+                      ? "Enter the PayFast security passphrase used to sign checkout and notifications"
+                      : "Enter the signing secret from Stitch to verify payment notifications"
               }
               onChange={(event) => setWebhookSecret(event.target.value)}
             />
+            {provider === "paystack" && (
+              <Typography variant="body2" color="text.secondary">
+                Set the Paystack webhook URL to your public API URL ending in
+                /api/v1/payments/paystack/notify.
+              </Typography>
+            )}
           </>
         ) : null}
       </Stack>
@@ -141,7 +166,7 @@ export function OrganizationPayments() {
             isSaving ||
             !data ||
             (provider &&
-              (!clientId ||
+              ((provider !== "paystack" && !clientId) ||
                 (provider === "payfast" && !/^\d{8}$/.test(clientId.trim())) ||
                 (!(data.paymentProvider === provider && data.hasClientSecret) &&
                   !clientSecret) ||

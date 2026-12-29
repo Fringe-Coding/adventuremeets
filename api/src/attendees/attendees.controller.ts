@@ -569,7 +569,8 @@ export class AttendeesController {
       );
       if (
         settings.paymentProvider === "stitch" ||
-        settings.paymentProvider === "payfast"
+        settings.paymentProvider === "payfast" ||
+        settings.paymentProvider === "paystack"
       ) {
         throw new BadRequestException(
           "Payment status is updated from verified provider notifications",

@@ -25,7 +25,7 @@ type AttendeeStatusActionsProps = {
   attendeeStatus?: AttendeeStatusEnum | null;
   amountDueCents?: number;
   amountPaidCents?: number;
-  paymentProvider?: "stitch" | "payfast" | null;
+  paymentProvider?: "stitch" | "payfast" | "paystack" | null;
 };
 
 export function AttendeeStatusActions({

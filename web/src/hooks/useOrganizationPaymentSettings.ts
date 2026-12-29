@@ -3,7 +3,7 @@ import { useApi } from "./useApi";
 import { organizationQueryKeys } from "./organizationQueryKeys";
 
 export type OrganizationPaymentSettings = {
-  paymentProvider: "stitch" | "payfast" | null;
+  paymentProvider: "stitch" | "payfast" | "paystack" | null;
   paymentClientId: string;
   paymentBaseUrl: string;
   hasClientSecret: boolean;
@@ -11,7 +11,7 @@ export type OrganizationPaymentSettings = {
 };
 
 export type UpdatePaymentSettings = {
-  paymentProvider: "stitch" | "payfast" | null;
+  paymentProvider: "stitch" | "payfast" | "paystack" | null;
   paymentClientId: string;
   paymentClientSecret?: string;
   paymentBaseUrl: string;

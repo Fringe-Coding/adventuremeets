@@ -8,7 +8,7 @@ export function useCreateStitchPaymentLink() {
     mutationFn: (input: {
       meetId: string;
       attendeeId: string;
-      provider?: "stitch" | "payfast";
+      provider?: "stitch" | "payfast" | "paystack";
     }) =>
       api.post<{ paymentId: string; link: string; expiresAt: string | null }>(
         `/payments/${input.provider ?? "stitch"}/links`,

@@ -2,10 +2,10 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 import { IsIn, IsOptional, IsString, IsUrl } from "class-validator";
 
 export class UpdatePaymentSettingsDto {
-  @ApiPropertyOptional({ enum: ["stitch", "payfast", null] })
+  @ApiPropertyOptional({ enum: ["stitch", "payfast", "paystack", null] })
   @IsOptional()
-  @IsIn(["stitch", "payfast", null])
-  paymentProvider?: "stitch" | "payfast" | null;
+  @IsIn(["stitch", "payfast", "paystack", null])
+  paymentProvider?: "stitch" | "payfast" | "paystack" | null;
 
   @ApiPropertyOptional()
   @IsOptional()

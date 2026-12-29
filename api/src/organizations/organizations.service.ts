@@ -908,9 +908,11 @@ export class OrganizationsService {
       paymentClientId: row.payment_client_id ?? "",
       paymentBaseUrl:
         row.payment_baseurl ??
-        (row.payment_provider === "payfast"
-          ? "https://sandbox.payfast.co.za"
-          : "https://express.stitch.money"),
+        (row.payment_provider === "paystack"
+          ? "https://api.paystack.co"
+          : row.payment_provider === "payfast"
+            ? "https://sandbox.payfast.co.za"
+            : "https://express.stitch.money"),
       hasClientSecret: Boolean(row.payment_client_secret),
       hasWebhookSecret: Boolean(row.payment_webhook_secret),
     };
@@ -923,9 +925,11 @@ export class OrganizationsService {
         dto.paymentProvider ??
         (await this.getPaymentSettings(id)).paymentProvider;
       const allowedHosts =
-        provider === "payfast"
-          ? ["www.payfast.co.za", "sandbox.payfast.co.za"]
-          : ["express.stitch.money"];
+        provider === "paystack"
+          ? ["api.paystack.co"]
+          : provider === "payfast"
+            ? ["www.payfast.co.za", "sandbox.payfast.co.za"]
+            : ["express.stitch.money"];
       if (
         url.protocol !== "https:" ||
         !allowedHosts.includes(url.hostname) ||
@@ -957,7 +961,9 @@ export class OrganizationsService {
       if (!count) throw new NotFoundException("Organization not found");
       if (dto.paymentProvider !== undefined) {
         const enabled =
-          dto.paymentProvider === "stitch" || dto.paymentProvider === "payfast";
+          dto.paymentProvider === "stitch" ||
+          dto.paymentProvider === "payfast" ||
+          dto.paymentProvider === "paystack";
         await trx("org_features")
           .insert({ organization_id: id, payments_enabled: enabled })
           .onConflict("organization_id")

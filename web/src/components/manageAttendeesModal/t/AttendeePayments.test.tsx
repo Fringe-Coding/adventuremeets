@@ -4,7 +4,7 @@ import { AttendeePayments } from "../AttendeePayments";
 const updateMeetAttendeeAsync = vi.fn();
 const resetUpdateMeetAttendee = vi.fn();
 const createPaymentLinkAsync = vi.fn();
-let paymentProvider: "stitch" | "payfast" = "stitch";
+let paymentProvider: "stitch" | "payfast" | "paystack" = "stitch";
 
 vi.mock("../../../hooks/useUpdateMeetAttendee", () => ({
   useUpdateMeetAttendee: () => ({
@@ -101,6 +101,38 @@ describe("AttendeePayments", () => {
     );
     expect(onPaymentLinkReady).toHaveBeenCalledWith(
       expect.objectContaining({ provider: "payfast" }),
+    );
+  });
+
+  it("creates a Paystack link when the organisation uses Paystack", async () => {
+    paymentProvider = "paystack";
+    createPaymentLinkAsync.mockResolvedValue({
+      paymentId: "payment-1",
+      link: "https://checkout.paystack.com/example",
+    });
+    const onPaymentLinkReady = vi.fn();
+    render(
+      <AttendeePayments
+        meetId="meet-1"
+        attendeeId="attendee-1"
+        attendeeEmail="alex@example.com"
+        attendeeStatus="confirmed"
+        amountDueCents={10000}
+        amountPaidCents={0}
+        canManageMeet
+        onPaymentLinkReady={onPaymentLinkReady}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "PAYMENT LINK" }));
+    await waitFor(() =>
+      expect(createPaymentLinkAsync).toHaveBeenCalledWith({
+        meetId: "meet-1",
+        attendeeId: "attendee-1",
+        provider: "paystack",
+      }),
+    );
+    expect(onPaymentLinkReady).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "paystack" }),
     );
   });
 

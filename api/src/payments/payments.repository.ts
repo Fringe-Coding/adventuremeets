@@ -118,10 +118,10 @@ export class PaymentsRepository {
       .update({ status: "expired", updated_at: new Date() });
   }
 
-  async supersedeOpenLinks(attendeeId: string, provider = "stitch") {
+  async supersedeOpenLinks(attendeeId: string) {
     await this.database
       .getClient()("attendee_payments")
-      .where({ attendee_id: attendeeId, provider, status: "pending" })
+      .where({ attendee_id: attendeeId, status: "pending" })
       .update({ status: "superseded", updated_at: new Date() });
   }
 
@@ -132,7 +132,7 @@ export class PaymentsRepository {
     attendeeId: string;
     amountCents: number;
     merchantReference: string;
-    provider?: "stitch" | "payfast";
+    provider?: "stitch" | "payfast" | "paystack";
   }) {
     await this.database
       .getClient()("attendee_payments")
@@ -185,6 +185,24 @@ export class PaymentsRepository {
         "o.payment_webhook_secret",
       )
       .first();
+  }
+
+  findPaystackNotificationContext(reference: string) {
+    return this.database
+      .getClient()("attendee_payments as p")
+      .join("organizations as o", "o.id", "p.org_id")
+      .where({ "p.merchant_reference": reference, "p.provider": "paystack" })
+      .first(
+        "p.id",
+        "p.org_id",
+        "p.meet_id",
+        "p.attendee_id",
+        "p.merchant_reference",
+        "p.amount_cents",
+        "o.payment_client_secret",
+        "o.payment_webhook_secret",
+        "o.payment_baseurl",
+      );
   }
 
   findPayfastNotificationContext(reference: string) {
@@ -338,7 +356,7 @@ export class PaymentsRepository {
         org_id: payment.org_id,
         attendee_id: payment.attendee_id,
         meet_id: payment.meet_id,
-        description: `${provider === "payfast" ? "PayFast" : "Stitch"} payment ${paymentId} applied: ${amountCents} cents; total paid ${paid} of ${due} cents (reference ${payment.merchant_reference}, webhook ${webhookId})`,
+        description: `${provider === "payfast" ? "PayFast" : provider === "paystack" ? "Paystack" : "Stitch"} payment ${paymentId} applied: ${amountCents} cents; total paid ${paid} of ${due} cents (reference ${payment.merchant_reference}, webhook ${webhookId})`,
       });
       return "applied" as const;
     });

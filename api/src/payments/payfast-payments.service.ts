@@ -127,7 +127,7 @@ export class PayfastPaymentsService {
         expiresAt: null,
       };
     }
-    await this.repository.supersedeOpenLinks(attendeeId, "payfast");
+    await this.repository.supersedeOpenLinks(attendeeId);
     const id = randomUUID();
     const link = this.frontendUrl(`/payments/payfast/start/${id}`);
     try {

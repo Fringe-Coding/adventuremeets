@@ -185,6 +185,59 @@ describe("OrganizationsService", () => {
     );
   });
 
+  it("accepts Paystack settings without a client ID and enables payments", async () => {
+    const organizationBuilder = {
+      where: jest.fn().mockReturnThis(),
+      update: jest.fn().mockResolvedValue(1),
+      select: jest.fn().mockReturnThis(),
+      first: jest.fn().mockResolvedValue({
+        payment_provider: "paystack",
+        payment_client_id: null,
+        payment_baseurl: "https://api.paystack.co",
+        payment_client_secret: "sk_test_example",
+        payment_webhook_secret: "whsec_example",
+      }),
+    };
+    const featuresBuilder = {
+      insert: jest.fn().mockReturnThis(),
+      onConflict: jest.fn().mockReturnThis(),
+      merge: jest.fn().mockResolvedValue(1),
+    };
+    const client: any = (table: string) =>
+      table === "organizations" ? organizationBuilder : featuresBuilder;
+    client.transaction = (callback: (trx: any) => Promise<unknown>) =>
+      callback(client);
+    const service = new OrganizationsService(
+      { getClient: () => client } as unknown as DatabaseService,
+      emailService,
+      objectStorageService,
+    );
+
+    await expect(
+      service.updatePaymentSettings("org-1", {
+        paymentProvider: "paystack",
+        paymentClientId: "",
+        paymentClientSecret: "sk_test_example",
+        paymentBaseUrl: "https://api.paystack.co",
+        paymentWebhookSecret: "whsec_example",
+      }),
+    ).resolves.toMatchObject({
+      paymentProvider: "paystack",
+      paymentClientId: "",
+      hasClientSecret: true,
+      hasWebhookSecret: true,
+    });
+    expect(organizationBuilder.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payment_provider: "paystack",
+        payment_client_id: null,
+      }),
+    );
+    expect(featuresBuilder.merge).toHaveBeenCalledWith(
+      expect.objectContaining({ payments_enabled: true }),
+    );
+  });
+
   it("reads the organisation's named report fields", async () => {
     const organizationsBuilder = buildBuilder();
     organizationsBuilder.first.mockResolvedValue({

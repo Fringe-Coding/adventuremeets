@@ -34,7 +34,7 @@ export type Organization = {
   domainEnabled?: boolean;
   whatsappEnabled?: boolean;
   paymentsEnabled?: boolean;
-  paymentProvider?: "stitch" | "payfast" | null;
+  paymentProvider?: "stitch" | "payfast" | "paystack" | null;
   diskQuotasEnabled?: boolean;
   enableWebhooks?: boolean;
   createdAt?: string;

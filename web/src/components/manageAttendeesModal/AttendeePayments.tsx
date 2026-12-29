@@ -32,7 +32,7 @@ type AttendeePaymentsProps = {
     attendeeId: string;
     paymentId: string;
     link: string;
-    provider?: "stitch" | "payfast";
+    provider?: "stitch" | "payfast" | "paystack";
   }) => void;
 };
 
@@ -200,15 +200,17 @@ export function AttendeePayments({
                   const result = await paymentLink.mutateAsync({
                     meetId,
                     attendeeId,
-                    ...(organization?.paymentProvider === "payfast"
-                      ? { provider: "payfast" as const }
+                    ...(organization?.paymentProvider &&
+                    organization.paymentProvider !== "stitch"
+                      ? { provider: organization.paymentProvider }
                       : {}),
                   });
                   onPaymentLinkReady?.({
                     attendeeId,
                     ...result,
-                    ...(organization?.paymentProvider === "payfast"
-                      ? { provider: "payfast" as const }
+                    ...(organization?.paymentProvider &&
+                    organization.paymentProvider !== "stitch"
+                      ? { provider: organization.paymentProvider }
                       : {}),
                   });
                 } catch {

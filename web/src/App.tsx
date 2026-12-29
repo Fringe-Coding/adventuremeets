@@ -39,6 +39,12 @@ const PayfastPaymentStartPage = lazy(
 const PayfastPaymentCallbackPage = lazy(
   () => import("./pages/PayfastPaymentCallbackPage"),
 );
+const PaystackPaymentStartPage = lazy(
+  () => import("./pages/PaystackPaymentStartPage"),
+);
+const PaystackPaymentCallbackPage = lazy(
+  () => import("./pages/PaystackPaymentCallbackPage"),
+);
 const OrgHomepagePage = lazy(() => import("./pages/OrgHomepagePage"));
 
 function withPageLoader(element: ReactNode) {
@@ -114,6 +120,14 @@ function App() {
       <Route
         path="/payments/payfast/callback"
         element={withPageLoader(<PayfastPaymentCallbackPage />)}
+      />
+      <Route
+        path="/payments/paystack/start/:paymentId"
+        element={withPageLoader(<PaystackPaymentStartPage />)}
+      />
+      <Route
+        path="/payments/paystack/callback"
+        element={withPageLoader(<PaystackPaymentCallbackPage />)}
       />
       <Route
         path="/meets/:code"

@@ -46,6 +46,18 @@ describe("AttendeePaymentAction", () => {
     });
   });
 
+  it("requests a Paystack checkout when the organisation uses Paystack", () => {
+    render(<AttendeePaymentAction {...props} paymentProvider="paystack" />);
+    fireEvent.click(screen.getByRole("button", { name: "PAY NOW" }));
+    expect(
+      useCreateAttendeeStitchPaymentLink().mutateAsync,
+    ).toHaveBeenCalledWith({
+      meetCode: "share-1",
+      attendeeId: "attendee-1",
+      provider: "paystack",
+    });
+  });
+
   it("shows no separate payment indication when paid or nothing is due", () => {
     const { rerender } = render(
       <AttendeePaymentAction {...props} amountPaidCents={10000} />,

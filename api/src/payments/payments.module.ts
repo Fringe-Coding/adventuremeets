@@ -7,15 +7,24 @@ import { StitchPaymentsController } from "./stitch-payments.controller";
 import { StitchPaymentsService } from "./stitch-payments.service";
 import { PayfastPaymentsController } from "./payfast-payments.controller";
 import { PayfastPaymentsService } from "./payfast-payments.service";
+import { PaystackClient } from "./paystack.client";
+import { PaystackPaymentsController } from "./paystack-payments.controller";
+import { PaystackPaymentsService } from "./paystack-payments.service";
 
 @Module({
   imports: [DatabaseModule, AuthModule],
-  controllers: [StitchPaymentsController, PayfastPaymentsController],
+  controllers: [
+    StitchPaymentsController,
+    PayfastPaymentsController,
+    PaystackPaymentsController,
+  ],
   providers: [
     PaymentsRepository,
     StitchClient,
     StitchPaymentsService,
     PayfastPaymentsService,
+    PaystackClient,
+    PaystackPaymentsService,
   ],
   exports: [PaymentsRepository],
 })

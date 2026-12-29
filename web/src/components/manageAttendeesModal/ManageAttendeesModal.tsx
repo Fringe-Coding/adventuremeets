@@ -672,7 +672,7 @@ export function ManageAttendeesModal({
     attendeeId: string;
     paymentId: string;
     link: string;
-    provider?: "stitch" | "payfast";
+    provider?: "stitch" | "payfast" | "paystack";
   }) => {
     const attendee = attendees.find((item) => item.id === attendeeId);
     if (!attendee || !meet) return;

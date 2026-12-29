@@ -158,3 +158,21 @@ describe("PaymentsRepository.applyPaidPayment", () => {
     expect(auditBuilder.insert).not.toHaveBeenCalled();
   });
 });
+
+describe("PaymentsRepository.supersedeOpenLinks", () => {
+  it("supersedes pending links from any provider when an organisation switches gateways", async () => {
+    const update = jest.fn().mockResolvedValue(1);
+    const where = jest.fn().mockReturnValue({ update });
+    const database = {
+      getClient: () => () => ({ where }),
+    } as unknown as DatabaseService;
+    await new PaymentsRepository(database).supersedeOpenLinks("attendee-1");
+    expect(where).toHaveBeenCalledWith({
+      attendee_id: "attendee-1",
+      status: "pending",
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "superseded" }),
+    );
+  });
+});

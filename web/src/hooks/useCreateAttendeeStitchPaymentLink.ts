@@ -13,7 +13,7 @@ export function useCreateAttendeeStitchPaymentLink() {
     }: {
       meetCode: string;
       attendeeId: string;
-      provider?: "stitch" | "payfast";
+      provider?: "stitch" | "payfast" | "paystack";
     }) =>
       api.post<{ paymentId: string; link: string; expiresAt: string | null }>(
         `/payments/${provider}/links/${encodeURIComponent(meetCode)}/${encodeURIComponent(attendeeId)}`,
