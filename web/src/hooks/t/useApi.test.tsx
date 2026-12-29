@@ -16,6 +16,25 @@ describe("useApi", () => {
     window.localStorage.clear();
   });
 
+  it("reads an HTML response as text", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response("<h1>Club</h1>", {
+        headers: { "Content-Type": "text/html" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() =>
+      useApi({ baseUrl: "http://localhost:8000" }),
+    );
+
+    await expect(result.current.getText("/org-homepages/club")).resolves.toBe(
+      "<h1>Club</h1>",
+    );
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://localhost:8000/api/v1/org-homepages/club",
+    );
+  });
+
   it("reads a private PDF response as a blob", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response("%PDF-preview", {

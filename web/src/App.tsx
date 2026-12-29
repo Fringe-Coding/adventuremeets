@@ -39,6 +39,7 @@ const PayfastPaymentStartPage = lazy(
 const PayfastPaymentCallbackPage = lazy(
   () => import("./pages/PayfastPaymentCallbackPage"),
 );
+const OrgHomepagePage = lazy(() => import("./pages/OrgHomepagePage"));
 
 function withPageLoader(element: ReactNode) {
   return <Suspense fallback={<FullPageSpinner />}>{element}</Suspense>;
@@ -155,6 +156,7 @@ function App() {
         element={withPageLoader(<ResetPasswordPage />)}
       />
       <Route path="/register" element={withPageLoader(<RegisterPage />)} />
+      <Route path="/:slug" element={withPageLoader(<OrgHomepagePage />)} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

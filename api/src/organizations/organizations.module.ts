@@ -8,6 +8,9 @@ import { AuditLogModule } from "../audit/audit-log.module";
 import { ObjectStorageService } from "../storage/object-storage.service";
 import { OrganizationWhatsappController } from "./organization-whatsapp.controller";
 import { OrganizationWhatsappService } from "./organization-whatsapp.service";
+import { OrgHomepageController } from "./org-homepage.controller";
+import { OrgHomepageService } from "./org-homepage.service";
+import { OrgHomepageRepository } from "./org-homepage.repository";
 
 @Module({
   imports: [
@@ -16,11 +19,17 @@ import { OrganizationWhatsappService } from "./organization-whatsapp.service";
     EmailModule,
     AuditLogModule,
   ],
-  controllers: [OrganizationsController, OrganizationWhatsappController],
+  controllers: [
+    OrganizationsController,
+    OrganizationWhatsappController,
+    OrgHomepageController,
+  ],
   providers: [
     OrganizationsService,
     ObjectStorageService,
     OrganizationWhatsappService,
+    OrgHomepageService,
+    OrgHomepageRepository,
   ],
   exports: [OrganizationsService],
 })

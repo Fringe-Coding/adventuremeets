@@ -7,7 +7,7 @@ type ApiOptions = {
 
 type RequestModeOptions = {
   includeJsonContentType?: boolean;
-  responseType?: "json" | "blob";
+  responseType?: "json" | "blob" | "text";
 };
 
 class ApiError extends Error {
@@ -200,6 +200,7 @@ export function useApi(options: ApiOptions = {}) {
       return (await res.blob()) as T;
     }
     const body = await res.text();
+    if (responseType === "text") return body as T;
     return (body ? JSON.parse(body) : null) as T;
   }
 
@@ -211,6 +212,13 @@ export function useApi(options: ApiOptions = {}) {
     return request<Blob>(path, { ...init, method: "GET" }, false, {
       includeJsonContentType: false,
       responseType: "blob",
+    });
+  }
+
+  async function getText(path: string, init?: RequestInit) {
+    return request<string>(path, { ...init, method: "GET" }, false, {
+      includeJsonContentType: false,
+      responseType: "text",
     });
   }
 
@@ -255,5 +263,5 @@ export function useApi(options: ApiOptions = {}) {
     return request<T>(path, { ...init, method: "DELETE" });
   }
 
-  return { baseUrl, get, getBlob, post, patch, put, postForm, del };
+  return { baseUrl, get, getBlob, getText, post, patch, put, postForm, del };
 }

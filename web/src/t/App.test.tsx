@@ -9,6 +9,8 @@ import { AuthContext } from "../context/authContext";
 import { OrganizationContext } from "../context/organizationContext";
 import { FilterContext } from "../context/filterContext";
 
+const apiGetText = vi.hoisted(() => vi.fn());
+
 vi.mock("../hooks/useFetchMeets", () => ({
   useFetchMeets: () => ({ data: [], isLoading: false, refetch: vi.fn() }),
 }));
@@ -24,6 +26,7 @@ vi.mock("../hooks/useUpdateMeetStatus", () => ({
 vi.mock("../hooks/useApi", () => ({
   useApi: () => ({
     get: vi.fn(),
+    getText: apiGetText,
     post: vi.fn(),
     patch: vi.fn(),
     del: vi.fn(),
@@ -31,6 +34,24 @@ vi.mock("../hooks/useApi", () => ({
 }));
 
 describe("App", () => {
+  beforeEach(() => apiGetText.mockReset());
+
+  it("loads a public organisation homepage at an unmatched single-segment path", async () => {
+    apiGetText.mockResolvedValue("<h1>Summit Explorers</h1>");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/summit-explorers"]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByTitle("summit-explorers homepage"),
+    ).toHaveAttribute("srcdoc", "<h1>Summit Explorers</h1>");
+    expect(apiGetText).toHaveBeenCalledWith("/org-homepages/summit-explorers");
+  });
+
   it("redirects unauthenticated users to login", async () => {
     const queryClient = new QueryClient();
     render(
