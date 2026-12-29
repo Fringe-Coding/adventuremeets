@@ -23,6 +23,7 @@ let mockedCurrentOrganizationRole = "admin";
 const mockedCreateInviteAsync = vi.fn();
 const mockedUpdateOrganizationAsync = vi.fn();
 const mockedSavePaymentSettings = vi.fn();
+const mockedUploadHomepage = vi.fn();
 const mockedPaymentSettings = {
   paymentProvider: "stitch",
   paymentClientId: "client-id",
@@ -78,6 +79,17 @@ vi.mock("../../../hooks/useOrganizationPaymentSettings", () => ({
     saveSettings: mockedSavePaymentSettings,
     isSaving: false,
     saveError: null,
+  }),
+}));
+
+vi.mock("../../../hooks/useOrganizationHomepage", () => ({
+  useOrganizationHomepage: () => ({
+    data: null,
+    isLoading: false,
+    error: null,
+    uploadHomepage: mockedUploadHomepage,
+    isUploading: false,
+    uploadError: null,
   }),
 }));
 
@@ -139,6 +151,7 @@ describe("OrganizationModal", () => {
     mockedCreateInviteAsync.mockReset();
     mockedUpdateOrganizationAsync.mockReset();
     mockedSavePaymentSettings.mockReset();
+    mockedUploadHomepage.mockReset();
     mockedOrganization = {
       id: "org-1",
       name: "Adventure Meets",
@@ -273,6 +286,9 @@ describe("OrganizationModal", () => {
       screen.getByRole("button", { name: "Features" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Home page" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Choose file" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -385,6 +401,24 @@ describe("OrganizationModal", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Go to Profile" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the home page section immediately before Create", async () => {
+    await renderWithQueryClient(<OrganizationModal open onClose={vi.fn()} />);
+
+    const sections = within(screen.getByRole("navigation")).getAllByRole(
+      "button",
+    );
+    const labels = sections.map((button) => button.textContent);
+    expect(labels.indexOf("Home page")).toBe(labels.indexOf("Create") - 1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Home page" }));
+    expect(
+      screen.getByText(/Use a complete UTF-8 .html file/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Choose HTML file" }),
     ).toBeInTheDocument();
   });
 
@@ -545,6 +579,7 @@ describe("OrganizationModal", () => {
     expect(screen.getByLabelText("Custom field 1 name")).toBeInTheDocument();
     expect(screen.getByText("Stats")).toBeInTheDocument();
     expect(screen.getByText("Features")).toBeInTheDocument();
+    expect(screen.getByText("Home page")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Invite User" }),
     ).toBeInTheDocument();
@@ -606,5 +641,8 @@ describe("OrganizationModal", () => {
       screen.getByRole("button", { name: "Features" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Home page" }),
+    ).not.toBeInTheDocument();
   });
 });

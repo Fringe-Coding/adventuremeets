@@ -35,6 +35,30 @@ describe("useApi", () => {
     );
   });
 
+  it("uploads a multipart HTML file with PUT", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ homepage: { slug: "club" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() =>
+      useApi({ baseUrl: "http://localhost:8000" }),
+    );
+    const body = new FormData();
+    body.append("slug", "club");
+    body.append(
+      "file",
+      new File(["<h1>Club</h1>"], "club.html", { type: "text/html" }),
+    );
+
+    await result.current.putForm("/org-homepages/org-1/upload", body);
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://localhost:8000/api/v1/org-homepages/org-1/upload");
+    expect(options.method).toBe("PUT");
+    expect(options.body).toBe(body);
+    expect(new Headers(options.headers).has("Content-Type")).toBe(false);
+  });
+
   it("reads a private PDF response as a blob", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response("%PDF-preview", {

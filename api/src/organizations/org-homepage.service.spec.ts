@@ -9,6 +9,7 @@ import { OrgHomepageService } from "./org-homepage.service";
 describe("OrgHomepageService", () => {
   const repository = {
     findBySlug: jest.fn(),
+    findByOrganizationId: jest.fn(),
     upsert: jest.fn(),
   } as unknown as OrgHomepageRepository;
   const service = new OrgHomepageService(repository);
@@ -28,6 +29,20 @@ describe("OrgHomepageService", () => {
       homepage,
     );
     expect(repository.findBySlug).toHaveBeenCalledWith("summit-explorers");
+  });
+
+  it("returns the current homepage summary for an organisation", async () => {
+    const homepage = {
+      id: "homepage-1",
+      organizationId: "org-1",
+      slug: "club",
+    };
+    (repository.findByOrganizationId as jest.Mock).mockResolvedValue(homepage);
+
+    await expect(service.findByOrganizationId("org-1")).resolves.toEqual(
+      homepage,
+    );
+    expect(repository.findByOrganizationId).toHaveBeenCalledWith("org-1");
   });
 
   it("returns 404 for an unknown or invalid slug", async () => {

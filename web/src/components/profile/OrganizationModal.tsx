@@ -25,6 +25,7 @@ import { OrganizationPrivacy } from "./OrganizationPrivacy";
 import { OrganizationStats } from "./OrganizationStats";
 import { OrganizationWhatsApp } from "./OrganizationWhatsApp";
 import { OrganizationPayments } from "./OrganizationPayments";
+import { OrganizationHomePage } from "./OrganizationHomePage";
 
 type OrganizationModalProps = {
   open: boolean;
@@ -47,6 +48,7 @@ type OrganizationSection =
   | "invites"
   | "whatsapp"
   | "payments"
+  | "homepage"
   | "create";
 
 export function OrganizationContent({
@@ -59,21 +61,23 @@ export function OrganizationContent({
   const [section, setSection] = useState<OrganizationSection>("organization");
   const isAdmin = currentOrganizationRole === "admin";
 
-  const sections = [
-    { key: "organization", label: "Theme" },
-    ...(isAdmin ? [{ key: "privacy", label: "Privacy" }] : []),
-    ...(isAdmin ? [{ key: "invites", label: "Invites" }] : []),
-    ...(isAdmin ? [{ key: "fields", label: "Fields" }] : []),
-    ...(isAdmin ? [{ key: "defaults", label: "Defaults" }] : []),
-    ...(isAdmin ? [{ key: "whatsapp", label: "WhatsApp" }] : []),
-    ...(isAdmin ? [{ key: "payments", label: "Payments" }] : []),
-    { key: "stats", label: "Stats" },
-    { key: "features", label: "Features" },
-    { key: "create", label: "Create" },
-  ] as const satisfies ReadonlyArray<{
+  const sections: ReadonlyArray<{
     key: OrganizationSection;
     label: string;
-  }>;
+    adminOnly?: boolean;
+  }> = [
+    { key: "organization", label: "Theme" },
+    { key: "privacy", label: "Privacy", adminOnly: true },
+    { key: "invites", label: "Invites", adminOnly: true },
+    { key: "fields", label: "Fields", adminOnly: true },
+    { key: "defaults", label: "Defaults", adminOnly: true },
+    { key: "whatsapp", label: "WhatsApp", adminOnly: true },
+    { key: "payments", label: "Payments", adminOnly: true },
+    { key: "stats", label: "Stats" },
+    { key: "features", label: "Features" },
+    { key: "homepage", label: "Home page", adminOnly: true },
+    { key: "create", label: "Create" },
+  ];
 
   if (isMobile) {
     return (
@@ -90,6 +94,7 @@ export function OrganizationContent({
         {isAdmin ? <OrganizationPayments /> : null}
         <OrganizationStats />
         <OrganizationFeatures />
+        {isAdmin ? <OrganizationHomePage /> : null}
         <OrganizationCreate onGoToProfile={onOpenProfile} />
       </Stack>
     );
@@ -99,15 +104,17 @@ export function OrganizationContent({
     <Grid container spacing={2} sx={{ mt: 0, height: "100%", minHeight: 0 }}>
       <Grid item xs={12} sm={4} md={3} sx={{ minHeight: 0, overflowY: "auto" }}>
         <List component="nav">
-          {sections.map((item) => (
-            <ListItemButton
-              key={item.key}
-              selected={section === item.key}
-              onClick={() => setSection(item.key as OrganizationSection)}
-            >
-              <ListItemText primary={item.label} />
-            </ListItemButton>
-          ))}
+          {sections
+            .filter((item) => !item.adminOnly || isAdmin)
+            .map((item) => (
+              <ListItemButton
+                key={item.key}
+                selected={section === item.key}
+                onClick={() => setSection(item.key)}
+              >
+                <ListItemText primary={item.label} />
+              </ListItemButton>
+            ))}
         </List>
       </Grid>
       <Grid
@@ -134,6 +141,7 @@ export function OrganizationContent({
         {section === "features" ? <OrganizationFeatures /> : null}
         {section === "privacy" ? <OrganizationPrivacy /> : null}
         {section === "invites" ? <OrganizationInvites /> : null}
+        {section === "homepage" ? <OrganizationHomePage /> : null}
         {section === "create" ? (
           <OrganizationCreate onGoToProfile={onOpenProfile} />
         ) : null}

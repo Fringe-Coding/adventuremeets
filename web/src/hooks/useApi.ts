@@ -259,9 +259,33 @@ export function useApi(options: ApiOptions = {}) {
     );
   }
 
+  async function putForm<T>(path: string, body: FormData, init?: RequestInit) {
+    return request<T>(
+      path,
+      {
+        ...init,
+        method: "PUT",
+        body,
+      },
+      false,
+      { includeJsonContentType: false },
+    );
+  }
+
   async function del<T>(path: string, init?: RequestInit) {
     return request<T>(path, { ...init, method: "DELETE" });
   }
 
-  return { baseUrl, get, getBlob, getText, post, patch, put, postForm, del };
+  return {
+    baseUrl,
+    get,
+    getBlob,
+    getText,
+    post,
+    patch,
+    put,
+    postForm,
+    putForm,
+    del,
+  };
 }

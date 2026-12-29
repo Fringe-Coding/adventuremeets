@@ -50,6 +50,10 @@ export class OrgHomepageService {
     return homepage;
   }
 
+  async findByOrganizationId(organizationId: string) {
+    return this.repository.findByOrganizationId(organizationId);
+  }
+
   async upsert(organizationId: string, dto: UpsertOrgHomepageDto) {
     if (reservedSlugs.has(dto.slug)) {
       throw new BadRequestException("Slug is reserved for an existing route");

@@ -39,6 +39,18 @@ export class OrgHomepageController {
   }
 
   @ApiBearerAuth()
+  @Get("organization/:organizationId")
+  async findByOrganizationId(
+    @Param("organizationId") organizationId: string,
+    @User() user?: UserProfile,
+  ) {
+    this.assertAdmin(organizationId, user);
+    return {
+      homepage: await this.service.findByOrganizationId(organizationId),
+    };
+  }
+
+  @ApiBearerAuth()
   @Put(":organizationId")
   async upsert(
     @Param("organizationId") organizationId: string,
@@ -72,8 +84,13 @@ export class OrgHomepageController {
     @User() user?: UserProfile,
   ) {
     this.assertAdmin(organizationId, user);
+    const homepage = await this.service.upload(organizationId, dto.slug, file);
     return {
-      homepage: await this.service.upload(organizationId, dto.slug, file),
+      homepage: {
+        id: homepage.id,
+        organizationId: homepage.organizationId,
+        slug: homepage.slug,
+      },
     };
   }
 

@@ -7,6 +7,7 @@ import { OrgHomepageService } from "./org-homepage.service";
 describe("OrgHomepageController", () => {
   const service = {
     findBySlug: jest.fn(),
+    findByOrganizationId: jest.fn(),
     upsert: jest.fn(),
     upload: jest.fn(),
   } as unknown as OrgHomepageService;
@@ -26,6 +27,29 @@ describe("OrgHomepageController", () => {
     (service.findBySlug as jest.Mock).mockResolvedValue(homepage);
 
     await expect(controller.findBySlug("club")).resolves.toBe(homepage.content);
+  });
+
+  it("only lets an organisation admin read the current homepage slug", async () => {
+    await expect(
+      controller.findByOrganizationId("org-1"),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    (authService.hasRole as jest.Mock).mockReturnValue(false);
+    await expect(
+      controller.findByOrganizationId("org-1", user),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(service.findByOrganizationId).not.toHaveBeenCalled();
+
+    (authService.hasRole as jest.Mock).mockReturnValue(true);
+    (service.findByOrganizationId as jest.Mock).mockResolvedValue({
+      id: "homepage-1",
+      organizationId: "org-1",
+      slug: "club",
+    });
+    await expect(
+      controller.findByOrganizationId("org-1", user),
+    ).resolves.toEqual({
+      homepage: { id: "homepage-1", organizationId: "org-1", slug: "club" },
+    });
   });
 
   it("requires an organisation admin to save the homepage", async () => {
@@ -64,9 +88,14 @@ describe("OrgHomepageController", () => {
     expect(service.upload).not.toHaveBeenCalled();
 
     (authService.hasRole as jest.Mock).mockReturnValue(true);
-    (service.upload as jest.Mock).mockResolvedValue({ slug: "club" });
+    (service.upload as jest.Mock).mockResolvedValue({
+      id: "homepage-1",
+      organizationId: "org-1",
+      slug: "club",
+      content: "<h1>Club</h1>",
+    });
     await expect(controller.upload("org-1", dto, file, user)).resolves.toEqual({
-      homepage: { slug: "club" },
+      homepage: { id: "homepage-1", organizationId: "org-1", slug: "club" },
     });
     expect(service.upload).toHaveBeenCalledWith("org-1", "club", file);
   });
