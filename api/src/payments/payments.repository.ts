@@ -199,6 +199,7 @@ export class PaymentsRepository {
         "p.attendee_id",
         "p.merchant_reference",
         "p.amount_cents",
+        "p.status",
         "o.payment_client_secret",
         "o.payment_webhook_secret",
         "o.payment_baseurl",

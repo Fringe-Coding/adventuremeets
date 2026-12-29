@@ -17,6 +17,7 @@ describe("PaystackPaymentsController", () => {
       meetCode: "share-1",
       attendeeId: "attendee-1",
     }),
+    verifyReturnedPayment: jest.fn().mockResolvedValue({ status: "paid" }),
   };
 
   beforeAll(async () => {
@@ -58,5 +59,13 @@ describe("PaystackPaymentsController", () => {
       .expect(201);
     expect(payments.getLinkContext).toHaveBeenCalledWith(id);
     expect(payments.createAttendeeLink).toHaveBeenCalledWith("share-1", id);
+  });
+
+  it("verifies a returned payment by reference", async () => {
+    const id = "bacbd553-0dd4-48b0-8ad5-2e62afef2337";
+    await request(app.getHttpServer())
+      .post(`/api/v1/payments/paystack/links/${id}/verify`)
+      .expect(200, { status: "paid" });
+    expect(payments.verifyReturnedPayment).toHaveBeenCalledWith(id);
   });
 });

@@ -29,6 +29,13 @@ export class PaystackPaymentsController {
     return this.payments.getLinkContext(paymentId);
   }
 
+  @Public()
+  @Post("links/:paymentId/verify")
+  @HttpCode(200)
+  verifyReturnedPayment(@Param("paymentId", ParseUUIDPipe) paymentId: string) {
+    return this.payments.verifyReturnedPayment(paymentId);
+  }
+
   @ApiBearerAuth()
   @Post("links")
   createLink(@Body() dto: CreateStitchLinkDto, @User() user?: UserProfile) {

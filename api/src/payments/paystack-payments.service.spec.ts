@@ -63,6 +63,7 @@ describe("PaystackPaymentsService", () => {
         email: "alex@example.com",
         amount: 7500,
         reference: result.paymentId,
+        callbackUrl: "http://localhost:5173/payments/paystack/callback",
       }),
     );
     expect(repository.insertInitiating).toHaveBeenCalledWith(
@@ -111,12 +112,12 @@ describe("PaystackPaymentsService", () => {
       reference,
       "123",
       7500,
-      `${reference}:123`,
+      `webhook:${reference}:123`,
       "paystack",
     );
     expect(repository.recordVerifiedCallback).toHaveBeenCalledWith(
       expect.anything(),
-      `${reference}:123`,
+      `webhook:${reference}:123`,
       "123",
       7500,
       "Paystack",
@@ -166,5 +167,58 @@ describe("PaystackPaymentsService", () => {
       service.handleNotification(body, { "x-paystack-signature": signature }),
     ).rejects.toThrow("Payment does not match the link");
     expect(repository.applyPaidPayment).not.toHaveBeenCalled();
+  });
+
+  it("verifies the returned reference and applies a successful payment", async () => {
+    (repository.findPaystackNotificationContext as jest.Mock).mockResolvedValue(
+      {
+        status: "pending",
+        merchant_reference: "ref",
+        amount_cents: 7500,
+        payment_client_secret: "sk_test_example",
+      },
+    );
+    (client.verify as jest.Mock).mockResolvedValue({
+      id: 123,
+      reference: "ref",
+      amount: 7500,
+      currency: "ZAR",
+      status: "success",
+    });
+    await expect(service.verifyReturnedPayment("ref")).resolves.toEqual({
+      status: "paid",
+    });
+    expect(repository.applyPaidPayment).toHaveBeenCalledWith(
+      "ref",
+      "123",
+      7500,
+      "redirect:ref:123",
+      "paystack",
+    );
+  });
+
+  it("does not mark an unsuccessful returned transaction paid", async () => {
+    (repository.findPaystackNotificationContext as jest.Mock).mockResolvedValue(
+      {
+        status: "pending",
+        amount_cents: 7500,
+        payment_client_secret: "sk_test_example",
+      },
+    );
+    (client.verify as jest.Mock).mockResolvedValue({ status: "pending" });
+    await expect(service.verifyReturnedPayment("ref")).resolves.toEqual({
+      status: "pending",
+    });
+    expect(repository.applyPaidPayment).not.toHaveBeenCalled();
+  });
+
+  it("does not verify an already paid transaction again", async () => {
+    (repository.findPaystackNotificationContext as jest.Mock).mockResolvedValue(
+      { status: "paid" },
+    );
+    await expect(service.verifyReturnedPayment("ref")).resolves.toEqual({
+      status: "paid",
+    });
+    expect(client.verify).not.toHaveBeenCalled();
   });
 });

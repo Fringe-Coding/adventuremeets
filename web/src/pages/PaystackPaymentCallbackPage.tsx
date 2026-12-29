@@ -9,9 +9,11 @@ import {
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FullPageSpinner } from "../components/FullPageSpinner";
 import { useStitchPaymentLinkQuery } from "../hooks/useStitchPaymentLinkQuery";
+import { usePaystackPaymentVerification } from "./usePaystackPaymentVerification";
 
 export default function PaystackPaymentCallbackPage() {
   const [searchParams] = useSearchParams();
@@ -24,13 +26,22 @@ export default function PaystackPaymentCallbackPage() {
     true,
     "paystack",
   );
+  const verification = usePaystackPaymentVerification();
+  const requestedPaymentId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!paymentId || requestedPaymentId.current === paymentId) return;
+    requestedPaymentId.current = paymentId;
+    verification.mutate(paymentId);
+  }, [paymentId, verification.mutate]);
   const statusUrl =
     data?.meetCode && data.attendeeId
       ? `/meets/${encodeURIComponent(data.meetCode)}/${encodeURIComponent(data.attendeeId)}`
       : null;
-  if (isLoading) return <FullPageSpinner message="Checking payment status…" />;
+  if (isLoading || verification.isPending)
+    return <FullPageSpinner message="Checking payment status…" />;
 
-  const isPaid = data?.status === "paid";
+  const isPaid =
+    data?.status === "paid" || verification.data?.status === "paid";
   const isPending = data?.status === "pending" || data?.status === "initiating";
   const title = isPaid
     ? "Thank you for your payment"

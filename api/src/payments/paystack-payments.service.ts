@@ -117,7 +117,7 @@ export class PaystackPaymentsService {
     }
     try {
       const callbackUrl = new URL(
-        `/payments/paystack/callback?reference=${encodeURIComponent(id)}`,
+        "/payments/paystack/callback",
         `${(process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "")}/`,
       ).toString();
       const link = await this.client.initialize(
@@ -170,24 +170,64 @@ export class PaystackPaymentsService {
     ) {
       throw new ForbiddenException("Invalid webhook signature");
     }
+    const status = await this.verifyAndApplyPayment(
+      link,
+      reference,
+      `webhook:${reference}`,
+      event.data.id,
+    );
+    if (status !== "paid") {
+      throw new BadRequestException("Payment has not completed");
+    }
+    return { ok: true };
+  }
+
+  async verifyReturnedPayment(reference: string) {
+    const link =
+      await this.repository.findPaystackNotificationContext(reference);
+    if (!link) throw new NotFoundException("Payment link not found");
+    if (link.status === "paid") return { status: "paid" };
+    if (!["pending", "expired", "superseded"].includes(link.status)) {
+      return { status: link.status };
+    }
+    if (!link.payment_client_secret) {
+      throw new BadRequestException("Payment gateway is unavailable");
+    }
+    return {
+      status: await this.verifyAndApplyPayment(
+        link,
+        reference,
+        `redirect:${reference}`,
+      ),
+    };
+  }
+
+  private async verifyAndApplyPayment(
+    link: Awaited<
+      ReturnType<PaymentsRepository["findPaystackNotificationContext"]>
+    >,
+    reference: string,
+    source: string,
+    eventPaymentId?: unknown,
+  ) {
     const transaction = await this.client.verify(
       link.payment_client_secret,
       paystackBaseUrl(link.payment_baseurl),
       reference,
     );
+    if (transaction.status !== "success") return "pending" as const;
     if (
-      transaction.status !== "success" ||
       transaction.reference !== reference ||
       transaction.currency !== "ZAR" ||
       !Number.isSafeInteger(transaction.amount) ||
       transaction.amount !== Number(link.amount_cents) ||
       !Number.isSafeInteger(transaction.id) ||
-      event.data.id !== transaction.id
+      (eventPaymentId !== undefined && eventPaymentId !== transaction.id)
     ) {
       throw new BadRequestException("Payment does not match the link");
     }
     const paymentId = String(transaction.id);
-    const webhookId = `${reference}:${paymentId}`;
+    const webhookId = `${source}:${paymentId}`;
     await this.repository.recordVerifiedCallback(
       link,
       webhookId,
@@ -205,6 +245,6 @@ export class PaystackPaymentsService {
     if (result === "missing") throw new NotFoundException("Payment not found");
     if (result === "conflict")
       throw new BadRequestException("Payment does not match the link");
-    return { ok: true };
+    return "paid" as const;
   }
 }
