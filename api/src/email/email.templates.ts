@@ -718,6 +718,13 @@ function getMeetTemplateContext(
   const organizerName = vars.organizerName || "the organiser";
   const organizerEmail = vars.organizerEmail || "";
   const locationLine = vars.location || "TBC";
+  const dueCents = vars.amountDueCents;
+  const amountDue =
+    dueCents !== undefined && Number.isSafeInteger(dueCents) && dueCents >= 0
+      ? `${vars.currencySymbol ?? ""}${(dueCents / 100).toFixed(2)}`
+      : undefined;
+  const amountDueVars: Record<string, string> =
+    amountDue === undefined ? {} : { amount_due: amountDue };
   const messageBodyTemplate =
     vars.messageBody?.trim() || options.getDefaultMessageBody?.() || "";
   const messageBody = renderInlineTemplate(messageBodyTemplate, {
@@ -731,6 +738,7 @@ function getMeetTemplateContext(
     start: startDate,
     end: endDate,
     start_time: startClock,
+    ...amountDueVars,
     end_time: endClock,
     location: locationLine,
     statusUrl,
@@ -753,6 +761,7 @@ function getMeetTemplateContext(
     start: startDate,
     end: endDate,
     start_time: startClock,
+    ...amountDueVars,
     end_time: endClock,
     location: locationLine,
     statusUrl,

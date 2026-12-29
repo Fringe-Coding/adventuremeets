@@ -409,6 +409,7 @@ export function MessageModal({
   ].filter(Boolean).length;
   const disableGroupSend =
     Boolean(paymentId) ||
+    body.includes("{{amount_due}}") ||
     (autoResponse && !attendeeIds && selectedBulkGroupCount > 1);
 
   useEffect(() => {
@@ -970,7 +971,15 @@ export function MessageModal({
                         attendees to start a group email thread. All attendees
                         will see each-other's email addresses and no meet link
                         will be added. When sent to multiple attendees, later
-                        delivery bounces cannot be tracked per attendee.
+                        delivery bounces cannot be tracked per attendee. The
+                        group option is disabled when the message uses
+                        {" {{amount_due}}"}; each attendee then receives a
+                        separate email.
+                      </Alert>
+                    ) : body.includes("{{amount_due}}") ? (
+                      <Alert severity="info">
+                        Each attendee will receive a separate email with their
+                        own amount due.
                       </Alert>
                     ) : sendAsGroup ? (
                       <Alert severity="warning">

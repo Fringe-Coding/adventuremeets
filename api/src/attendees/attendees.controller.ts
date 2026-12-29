@@ -349,6 +349,8 @@ export class AttendeesController {
           ? renderEmailTemplate(emailTemplate, {
               meetName: meet.name,
               attendeeName,
+              amountDueCents: attendee.amountDueCents,
+              currencySymbol: meet.currencySymbol,
               startTime: meet.startTime,
               endTime: meet.endTime,
               timeZone: meet.timeZone,

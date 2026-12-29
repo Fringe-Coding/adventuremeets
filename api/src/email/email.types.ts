@@ -62,6 +62,8 @@ export type IndemnityPdfTemplateVars = {
 export type MeetStatusTemplateVars = {
   meetName: string;
   attendeeName?: string;
+  amountDueCents?: number;
+  currencySymbol?: string;
   startTime?: string;
   endTime?: string;
   timeZone?: string;
@@ -77,6 +79,8 @@ export type MeetStatusTemplateVars = {
 export type MeetMessageTemplateVars = {
   meetName: string;
   attendeeName?: string;
+  amountDueCents?: number;
+  currencySymbol?: string;
   attendeeStatus?: string;
   startTime?: string;
   endTime?: string;
@@ -118,6 +122,8 @@ export type OrganizerReminderCheckinNeededTemplateVars = {
 export type MeetTemplateContextVars = {
   meetName?: string;
   attendeeName?: string;
+  amountDueCents?: number;
+  currencySymbol?: string;
   statusUrl?: string;
   organizerName?: string;
   organizerEmail?: string;
@@ -165,6 +171,7 @@ export const ALWAYS_ESCAPE = [
   "start",
   "end",
   "start_time",
+  "amount_due",
   "end_time",
   "location",
   "messageBody",

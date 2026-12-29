@@ -113,6 +113,58 @@ describe("MessageModal", () => {
     expect(notifyAttendeeAsync).not.toHaveBeenCalled();
   });
 
+  it("disables group sending for amount_due and still sends to all selected attendees", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MessageModal
+          open
+          onClose={vi.fn()}
+          meet={{ id: "m1", name: "Meet" } as any}
+          attendees={[
+            { id: "a1", name: "Alex", status: AttendeeStatusEnum.Confirmed },
+            { id: "a2", name: "Jamie", status: AttendeeStatusEnum.Confirmed },
+          ]}
+        />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Subject"), {
+      target: { value: "Payment" },
+    });
+    const groupCheckbox = screen.getByRole("checkbox", {
+      name: "Send as a group message",
+    });
+    fireEvent.click(groupCheckbox);
+    expect(groupCheckbox).toBeChecked();
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "Amount due: {{amount_due}}" },
+    });
+    await waitFor(() => expect(groupCheckbox).not.toBeChecked());
+    expect(groupCheckbox).toBeDisabled();
+    expect(
+      screen.getByText(/Each attendee will receive a separate email/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    await waitFor(() => {
+      expect(notifyAttendeeAsync).toHaveBeenCalledTimes(2);
+      expect(notifyAttendeeAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attendeeIds: ["a1"],
+          text: "Amount due: {{amount_due}}",
+          sendAsGroup: false,
+        }),
+      );
+      expect(notifyAttendeeAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attendeeIds: ["a2"],
+          text: "Amount due: {{amount_due}}",
+          sendAsGroup: false,
+        }),
+      );
+    });
+  });
+
   it("previews and sends a payment request using its payment link ID", async () => {
     previewPost.mockResolvedValue({ previews: [] });
     render(

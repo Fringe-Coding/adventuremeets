@@ -140,6 +140,8 @@ export class MeetsController {
       meetName: meet.name,
       attendeeName:
         attendee.name || attendee.email || attendee.phone || "there",
+      amountDueCents: due,
+      currencySymbol: meet.currencySymbol,
       attendeeStatus: attendee.status ?? undefined,
       startTime: meet.startTime,
       endTime: meet.endTime,
@@ -746,6 +748,8 @@ export class MeetsController {
         const { subject, text, html } = renderEmailTemplate("meet-reconfirm", {
           meetName: meet.name,
           attendeeName,
+          amountDueCents: attendee.amountDueCents,
+          currencySymbol: meet.currencySymbol,
           startTime: meet.startTime,
           endTime: meet.endTime,
           timeZone: meet.timeZone,
@@ -827,6 +831,8 @@ export class MeetsController {
         const { subject, text, html } = renderEmailTemplate(template, {
           meetName: meet.name,
           attendeeName,
+          amountDueCents: attendee.amountDueCents,
+          currencySymbol: meet.currencySymbol,
           startTime: meet.startTime,
           endTime: meet.endTime,
           timeZone: meet.timeZone,
@@ -1005,70 +1011,88 @@ export class MeetsController {
     ).replace(/\/+$/, "");
     const logoUrl = await this.getOrganizationLogoUrl(meet.organizationId);
     const { from, fromName } = meetOrganizerSender(meet.organizerName);
-    const previews = await Promise.all(
-      body.messages.map(async (message) => {
-        const isGroupedMessage = message.sendAsGroup === true;
-        if (!isGroupedMessage && message.attendeeIds.length !== 1) {
-          throw new BadRequestException(
-            "Individual previews require one attendee ID",
+    const previews = (
+      await Promise.all(
+        body.messages.map(async (message) => {
+          const isGroupedMessage = message.sendAsGroup === true;
+          const personalizedGroup =
+            isGroupedMessage && message.text.includes("{{amount_due}}");
+          if (!isGroupedMessage && message.attendeeIds.length !== 1) {
+            throw new BadRequestException(
+              "Individual previews require one attendee ID",
+            );
+          }
+          const attendeeIds = [...new Set(message.attendeeIds)];
+          const attendees = await Promise.all(
+            attendeeIds.map((attendeeId) =>
+              this.meetsService.getAttendeeContactById(attendeeId, id),
+            ),
           );
-        }
-        const attendeeIds = [...new Set(message.attendeeIds)];
-        const attendees = await Promise.all(
-          attendeeIds.map((attendeeId) =>
-            this.meetsService.getAttendeeContactById(attendeeId, id),
-          ),
-        );
-        if (attendees.some((attendee) => !attendee.email)) {
-          throw new BadRequestException(
-            "One or more attendees do not have email addresses",
+          if (attendees.some((attendee) => !attendee.email)) {
+            throw new BadRequestException(
+              "One or more attendees do not have email addresses",
+            );
+          }
+          const recipientEmails = attendees.map((attendee) => attendee.email!);
+          const attendee = attendees[0];
+          const includeStatusUrl =
+            !isGroupedMessage && message.includeStatusUrl !== false;
+          const statusUrl = includeStatusUrl
+            ? `${frontendUrl}/meets/${meet.shareCode}/${attendeeIds[0]}`
+            : "";
+          const paymentUrl = await this.paymentUrlForMessage(
+            id,
+            attendeeIds,
+            message.paymentId,
+            isGroupedMessage,
           );
-        }
-        const recipientEmails = attendees.map((attendee) => attendee.email!);
-        const attendee = attendees[0];
-        const includeStatusUrl =
-          !isGroupedMessage && message.includeStatusUrl !== false;
-        const statusUrl = includeStatusUrl
-          ? `${frontendUrl}/meets/${meet.shareCode}/${attendeeIds[0]}`
-          : "";
-        const attendeeName = isGroupedMessage
-          ? "everyone"
-          : attendee.name || attendee.email || attendee.phone || "there";
-        const paymentUrl = await this.paymentUrlForMessage(
-          id,
-          attendeeIds,
-          message.paymentId,
-          isGroupedMessage,
-        );
-        const { html } = renderEmailTemplate("meet-message", {
-          meetName: meet.name,
-          attendeeName,
-          attendeeStatus: isGroupedMessage ? undefined : attendee.status,
-          startTime: meet.startTime,
-          endTime: meet.endTime,
-          timeZone: meet.timeZone,
-          location: meet.location,
-          statusUrl,
-          paymentUrl,
-          includeStatusUrl,
-          isGroupedMessage,
-          organizerName: meet.organizerName || "the organiser",
-          organizerEmail: meet.organizerEmail || "",
-          messageBody: message.text,
-          logoUrl,
-          isRsvpMode: meet.autoPlacement,
-        });
-        return {
-          from: `${fromName} <${from}>`,
-          to: isGroupedMessage
-            ? recipientEmails.join(", ")
-            : recipientEmails[0],
-          subject: message.subject,
-          attendeeName,
-          html,
-        };
-      }),
-    );
+          return (personalizedGroup ? attendees : [attendee]).map(
+            (recipient) => {
+              const attendeeName = isGroupedMessage
+                ? "everyone"
+                : recipient.name ||
+                  recipient.email ||
+                  recipient.phone ||
+                  "there";
+              const { html } = renderEmailTemplate("meet-message", {
+                meetName: meet.name,
+                attendeeName,
+                amountDueCents:
+                  personalizedGroup || !isGroupedMessage
+                    ? Number(recipient.amount_due_cents ?? 0)
+                    : undefined,
+                currencySymbol: meet.currencySymbol,
+                attendeeStatus: isGroupedMessage ? undefined : recipient.status,
+                startTime: meet.startTime,
+                endTime: meet.endTime,
+                timeZone: meet.timeZone,
+                location: meet.location,
+                statusUrl,
+                paymentUrl,
+                includeStatusUrl,
+                isGroupedMessage,
+                organizerName: meet.organizerName || "the organiser",
+                organizerEmail: meet.organizerEmail || "",
+                messageBody: message.text,
+                logoUrl,
+                isRsvpMode: meet.autoPlacement,
+              });
+              return {
+                from: `${fromName} <${from}>`,
+                to: personalizedGroup
+                  ? recipient.email!
+                  : isGroupedMessage
+                    ? recipientEmails.join(", ")
+                    : recipientEmails[0],
+                subject: message.subject,
+                attendeeName,
+                html,
+              };
+            },
+          );
+        }),
+      )
+    ).flat();
 
     return { previews };
   }
@@ -1167,6 +1191,9 @@ export class MeetsController {
     const { from, fromName } = meetOrganizerSender(meet.organizerName);
     const includeStatusUrl =
       body.sendAsGroup === true ? false : body.includeStatusUrl !== false;
+    const personalizedGroup =
+      body.sendAsGroup === true &&
+      (body.text ?? body.html ?? "").includes("{{amount_due}}");
     const meetReplyTo = `meet+${meet.id}@${process.env.MAIL_DOMAIN}`;
 
     const messageReferences: Array<{
@@ -1183,13 +1210,16 @@ export class MeetsController {
         const statusUrl = includeStatusUrl
           ? `${frontendUrl}/meets/${meet.shareCode}/${attendeeId}`
           : "";
-        const attendeeName =
-          attendee?.name || attendee?.email || attendee?.phone || "there";
+        const attendeeName = body.sendAsGroup
+          ? "everyone"
+          : attendee?.name || attendee?.email || attendee?.phone || "there";
         const organizerName = meet.organizerName || "the organiser";
         const organizerEmail = meet.organizerEmail || "";
         const { text } = renderEmailTemplate("meet-message", {
           meetName: meet.name,
           attendeeName,
+          amountDueCents: Number(attendee.amount_due_cents ?? 0),
+          currencySymbol: meet.currencySymbol,
           attendeeStatus: attendee?.status,
           startTime: meet.startTime,
           endTime: meet.endTime,
@@ -1198,6 +1228,7 @@ export class MeetsController {
           statusUrl,
           paymentUrl,
           includeStatusUrl,
+          isGroupedMessage: body.sendAsGroup === true,
           organizerName,
           organizerEmail,
           messageBody: body.text ?? body.html ?? "",
@@ -1208,9 +1239,10 @@ export class MeetsController {
           .split(/\n\nView your (?:application|RSVP) status:/)[0]
           .trim();
         const messageId = await this.emailService.saveMessage({
-          to: body.sendAsGroup
-            ? Array.from(recipients.values())
-            : recipients.get(attendeeId)!,
+          to:
+            body.sendAsGroup && !personalizedGroup
+              ? Array.from(recipients.values())
+              : recipients.get(attendeeId)!,
           subject: body.subject,
           text: textWithoutStatus,
           html: "",
@@ -1227,7 +1259,7 @@ export class MeetsController {
       }),
     );
 
-    if (body.sendAsGroup) {
+    if (body.sendAsGroup && !personalizedGroup) {
       const { text, html } = renderEmailTemplate("meet-message", {
         meetName: meet.name,
         attendeeName: "everyone",
@@ -1267,11 +1299,14 @@ export class MeetsController {
           const statusUrl = includeStatusUrl
             ? `${frontendUrl}/meets/${meet.shareCode}/${attendeeId}`
             : "";
-          const attendeeName =
-            attendee?.name || attendee?.email || attendee?.phone || "there";
+          const attendeeName = body.sendAsGroup
+            ? "everyone"
+            : attendee?.name || attendee?.email || attendee?.phone || "there";
           const { text, html } = renderEmailTemplate("meet-message", {
             meetName: meet.name,
             attendeeName,
+            amountDueCents: Number(attendee.amount_due_cents ?? 0),
+            currencySymbol: meet.currencySymbol,
             attendeeStatus: attendee?.status,
             startTime: meet.startTime,
             endTime: meet.endTime,
@@ -1280,6 +1315,7 @@ export class MeetsController {
             statusUrl,
             paymentUrl,
             includeStatusUrl,
+            isGroupedMessage: body.sendAsGroup === true,
             organizerName,
             organizerEmail,
             messageBody: body.text ?? body.html ?? "",

@@ -212,6 +212,29 @@ describe("renderEmailTemplate", () => {
     );
   });
 
+  it("expands the attendee's full amount due in individual messages and status emails", () => {
+    for (const template of ["meet-confirm", "meet-message"] as const) {
+      const result = renderEmailTemplate(template, {
+        meetName: "Hike",
+        attendeeName: "Alex",
+        amountDueCents: 10000,
+        currencySymbol: "R",
+        messageBody: "Amount due: {{amount_due}}.",
+      });
+
+      expect(result.text).toContain("Amount due: R100.00.");
+      expect(result.html).toContain("Amount due: R100.00.");
+    }
+
+    const free = renderEmailTemplate("meet-message", {
+      meetName: "Free hike",
+      amountDueCents: 0,
+      currencySymbol: "R",
+      messageBody: "Amount due: {{amount_due}}.",
+    });
+    expect(free.text).toContain("Amount due: R0.00.");
+  });
+
   it("expands variables in waitlist and organiser messages", () => {
     const vars = {
       meetName: "Hike",

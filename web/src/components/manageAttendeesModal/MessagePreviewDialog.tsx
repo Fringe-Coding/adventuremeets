@@ -50,7 +50,11 @@ export function MessagePreviewDialog({
           <Stack spacing={3}>
             {preview.previews.map((item, index) => (
               <Box key={index}>
-                <Divider sx={{ mb: 1 }}>{labels[index]}</Divider>
+                <Divider sx={{ mb: 1 }}>
+                  {labels.length === preview.previews.length
+                    ? labels[index]
+                    : item.to}
+                </Divider>
                 <Box
                   sx={{
                     display: "grid",

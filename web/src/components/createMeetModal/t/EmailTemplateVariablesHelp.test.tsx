@@ -20,6 +20,7 @@ describe("EmailTemplateVariablesHelp", () => {
       "{{end_date}}",
       "{{start_time}}",
       "{{end_time}}",
+      "{{amount_due}}",
       "{{location}}",
     ]) {
       expect(screen.getByText(variable)).toBeVisible();

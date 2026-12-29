@@ -1566,6 +1566,135 @@ describe("MeetsController", () => {
     );
   });
 
+  it("previews and sends each attendee's full amount due", async () => {
+    process.env.MAIL_DOMAIN = "example.com";
+    (meetsService.findOne as jest.Mock).mockResolvedValue({
+      ...meet,
+      currencySymbol: "R",
+    });
+    (meetsService.getAttendeeContactById as jest.Mock).mockImplementation(
+      async (attendeeId: string) => ({
+        name: attendeeId === "attendee-1" ? "Alex" : "Jamie",
+        email: `${attendeeId}@example.com`,
+        status: "confirmed",
+        amount_due_cents: attendeeId === "attendee-1" ? 10000 : 20000,
+        amount_paid_cents: 5000,
+      }),
+    );
+    setRoles({ organizer: true });
+
+    const preview = await controller.previewMessageAttendees(
+      "meet-1",
+      {
+        messages: [
+          {
+            attendeeIds: ["attendee-1"],
+            subject: "Payment",
+            text: "Amount due: {{amount_due}}",
+          },
+        ],
+      },
+      user,
+    );
+    expect(preview.previews[0].html).toContain("Amount due: R100.00");
+
+    await controller.messageAttendees(
+      "meet-1",
+      {
+        attendeeIds: ["attendee-1", "attendee-2"],
+        subject: "Payment",
+        text: "Amount due: {{amount_due}}",
+      },
+      user,
+    );
+    expect(emailService.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "attendee-1@example.com",
+        text: expect.stringContaining("Amount due: R100.00"),
+      }),
+    );
+    expect(emailService.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "attendee-2@example.com",
+        text: expect.stringContaining("Amount due: R200.00"),
+      }),
+    );
+  });
+
+  it("personalizes amount due for each recipient of a group selection", async () => {
+    process.env.MAIL_DOMAIN = "example.com";
+    (meetsService.findOne as jest.Mock).mockResolvedValue({
+      ...meet,
+      currencySymbol: "R",
+    });
+    (meetsService.getAttendeeContactById as jest.Mock).mockImplementation(
+      async (attendeeId: string) => ({
+        name: attendeeId === "attendee-1" ? "Alex" : "Jamie",
+        email: `${attendeeId}@example.com`,
+        status: "confirmed",
+        amount_due_cents: attendeeId === "attendee-1" ? 10000 : 20000,
+      }),
+    );
+    setRoles({ organizer: true });
+
+    const preview = await controller.previewMessageAttendees(
+      "meet-1",
+      {
+        messages: [
+          {
+            attendeeIds: ["attendee-1", "attendee-2"],
+            subject: "Payment",
+            text: "Amount due: {{amount_due}}",
+            sendAsGroup: true,
+          },
+        ],
+      },
+      user,
+    );
+    expect(preview.previews).toHaveLength(2);
+    expect(preview.previews[0]).toMatchObject({
+      to: "attendee-1@example.com",
+      html: expect.stringContaining("Amount due: R100.00"),
+    });
+    expect(preview.previews[1]).toMatchObject({
+      to: "attendee-2@example.com",
+      html: expect.stringContaining("Amount due: R200.00"),
+    });
+
+    await controller.messageAttendees(
+      "meet-1",
+      {
+        attendeeIds: ["attendee-1", "attendee-2"],
+        subject: "Payment",
+        text: "Amount due: {{amount_due}}",
+        sendAsGroup: true,
+      },
+      user,
+    );
+    expect(emailService.sendEmail).toHaveBeenCalledTimes(2);
+    expect(emailService.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "attendee-1@example.com",
+        text: expect.stringContaining("Amount due: R100.00"),
+      }),
+    );
+    expect(emailService.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "attendee-2@example.com",
+        text: expect.stringContaining("Amount due: R200.00"),
+      }),
+    );
+    expect(emailService.saveMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "attendee-1@example.com",
+        text: expect.stringContaining("Amount due: R100.00"),
+      }),
+    );
+    expect(
+      (emailService.sendEmail as jest.Mock).mock.calls[0][0].sendAsGroup,
+    ).toBeUndefined();
+  });
+
   it("rejects a payment request linked to a different attendee", async () => {
     const paymentId = "bacbd553-0dd4-48b0-8ad5-2e62afef2337";
     (meetsService.findOne as jest.Mock).mockResolvedValue(meet);

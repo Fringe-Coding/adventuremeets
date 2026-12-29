@@ -9,6 +9,7 @@ const variables = [
   ["{{end_date}}", "Meet end date"],
   ["{{start_time}}", "Meet start time"],
   ["{{end_time}}", "Meet end time"],
+  ["{{amount_due}}", "Attendee's full amount due"],
   ["{{location}}", "Meet location"],
 ] as const;
 
