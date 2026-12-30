@@ -32,7 +32,7 @@ export default function PaystackPaymentCallbackPage() {
     if (!paymentId || requestedPaymentId.current === paymentId) return;
     requestedPaymentId.current = paymentId;
     verification.mutate(paymentId);
-  }, [paymentId, verification.mutate]);
+  }, [paymentId, verification]);
   const statusUrl =
     data?.meetCode && data.attendeeId
       ? `/meets/${encodeURIComponent(data.meetCode)}/${encodeURIComponent(data.attendeeId)}`
