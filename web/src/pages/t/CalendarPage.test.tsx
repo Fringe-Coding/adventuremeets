@@ -36,7 +36,9 @@ vi.mock("../../components/meet/MeetStatus", () => ({
 }));
 
 vi.mock("../../components/meet/CalendarStatusFilter", () => ({
-  CalendarStatusFilter: () => null,
+  CalendarStatusFilter: ({ value }: { value: number[] }) => (
+    <div data-testid="calendar-status-filter">{value.join(",")}</div>
+  ),
 }));
 
 function renderCalendar(isMobile: boolean) {
@@ -102,5 +104,12 @@ describe("CalendarPage meet selection", () => {
     fireEvent.click(screen.getByText("Sunrise Hike"));
 
     expect(screen.getByText("Meet wall modal")).toBeInTheDocument();
+  });
+
+  it("excludes cancelled meets from the default calendar statuses", () => {
+    renderCalendar(false);
+    expect(screen.getByTestId("calendar-status-filter")).not.toHaveTextContent(
+      String(MeetStatusEnum.Cancelled),
+    );
   });
 });

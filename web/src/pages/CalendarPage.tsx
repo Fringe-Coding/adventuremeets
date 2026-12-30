@@ -31,6 +31,13 @@ import { defaultPendingAction } from "../helpers/defaultPendingAction";
 import { navigateToMeetCheckin } from "../helpers/meetNavigation";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const defaultCalendarStatusIds = [
+  MeetStatusEnum.Published,
+  MeetStatusEnum.Open,
+  MeetStatusEnum.Closed,
+  MeetStatusEnum.Postponed,
+  MeetStatusEnum.Completed,
+];
 const pad2 = (v: number) => `${v}`.padStart(2, "0");
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -265,13 +272,8 @@ export default function CalendarPage() {
   const [mobileView, setMobileView] = useState<MobileCalView>("agenda");
   const [dayDrawerOpen, setDayDrawerOpen] = useState(false);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
-  const [visibleStatusIds, setVisibleStatusIds] = useState<number[]>([
-    MeetStatusEnum.Published,
-    MeetStatusEnum.Open,
-    MeetStatusEnum.Closed,
-    MeetStatusEnum.Cancelled,
-    MeetStatusEnum.Postponed,
-    MeetStatusEnum.Completed,
+  const [visibleStatusIds, setVisibleStatusIds] = useState<number[]>(() => [
+    ...defaultCalendarStatusIds,
   ]);
   const calendarStartDate = useMemo(
     () => addDays(startOfMonth(currentMonth), -7).toISOString(),
@@ -529,6 +531,7 @@ export default function CalendarPage() {
               {!isMobile ? (
                 <CalendarStatusFilter
                   value={visibleStatusIds}
+                  defaultStatusIds={defaultCalendarStatusIds}
                   onChange={setVisibleStatusIds}
                 />
               ) : null}
