@@ -28,6 +28,7 @@ import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import ApartmentOutlinedIcon from "@mui/icons-material/ApartmentOutlined";
 import PrivacyTipOutlinedIcon from "@mui/icons-material/PrivacyTipOutlined";
 import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
+import HelpOutlineOutlinedIcon from "@mui/icons-material/HelpOutlineOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import { useMemo, useState, MouseEvent, useEffect, ReactNode } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
@@ -49,6 +50,7 @@ import { ChooseOrganizationModal } from "../components/auth/ChooseOrganizationMo
 import { OrganizationSwitcherButton } from "./OrganizationSwitcherButton";
 import { PendingInvitePromptModal } from "../components/auth/PendingInvitePromptModal";
 import { MaintenanceBanner } from "./MaintenanceBanner";
+import { SupportDialog } from "./SupportDialog";
 import {
   getAllowedThemeModes,
   getOrganizationBackground,
@@ -72,6 +74,7 @@ function MainLayout() {
   const [adminAnchorEl, setAdminAnchorEl] = useState<null | HTMLElement>(null);
   const [orgModalOpen, setOrgModalOpen] = useState(false);
   const [uploadMeetOpen, setUploadMeetOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [mobileAdminOpen, setMobileAdminOpen] = useState(false);
   const [mobileHeaderAction, setMobileHeaderAction] =
@@ -164,6 +167,12 @@ function MainLayout() {
   const handleOrganization = () => {
     setOrganizationOpen(true);
     handleMenuClose();
+  };
+
+  const handleSupport = () => {
+    setSupportOpen(true);
+    handleMenuClose();
+    setMobileNavOpen(false);
   };
 
   const handleLogout = () => {
@@ -303,6 +312,12 @@ function MainLayout() {
           <GavelOutlinedIcon fontSize="small" />
         </ListItemIcon>
         T&C's
+      </MenuItem>
+      <MenuItem onClick={handleSupport}>
+        <ListItemIcon>
+          <HelpOutlineOutlinedIcon fontSize="small" />
+        </ListItemIcon>
+        Support
       </MenuItem>
     </Menu>
   );
@@ -708,12 +723,19 @@ function MainLayout() {
                   </ListItemIcon>
                   <ListItemText primary="T&C's" />
                 </ListItemButton>
+                <ListItemButton onClick={handleSupport}>
+                  <ListItemIcon>
+                    <HelpOutlineOutlinedIcon fontSize="small" />
+                  </ListItemIcon>
+                  <ListItemText primary="Support" />
+                </ListItemButton>
               </List>
             </Box>
           </Drawer>
         </AppBar>
       )}
       {!isMobile && user ? accountMenu : null}
+      <SupportDialog open={supportOpen} onClose={() => setSupportOpen(false)} />
       <MaintenanceBanner message={user?.maintenanceMsg} />
       {currentOrganizationId &&
         (isCurrentOrgAdmin || isCurrentOrgOrganizer) && (

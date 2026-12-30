@@ -111,7 +111,7 @@ export const LimitsStep = ({
               getFieldError(errors, "waitlistSize") ||
               (isHelpEnabled
                 ? "Choose how many extra people can wait for a spot if the meet fills up."
-                : "Use 0 for no waitlist")
+                : "Use 0 for no or unlimited waitlist")
             }
             disabled={disabled}
           />
@@ -275,6 +275,14 @@ export const LimitsStep = ({
                   If you do not set an opening date the meet will be open to
                   application as soon as you publish.
                 </strong>{" "}
+                <br />
+                <br />
+                The capacity and waitlist numbers are not hard limits, but they
+                will be used to automatically approve or waitlist applications
+                if auto-approval is enabled. If you do set a waitlist size, the
+                meet will close automatically when the waitlist is full. Other
+                than that, you can approve or waitlist as many applicants as you
+                like, even if it exceeds the capacity or waitlist size.
                 <br />
                 <br />
                 You can come back and edit all these setting later, but bear in

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -51,6 +51,10 @@ vi.mock("../../components/admin/UploadMeetDialog", () => ({
 }));
 
 describe("MainLayout", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   const renderLayout = ({
     userOrganizations = { "org-1": "admin" },
     currentOrganizationRole = "admin",
@@ -117,6 +121,52 @@ describe("MainLayout", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Organisation" }));
 
     expect(screen.getByTestId("organization-modal")).toBeInTheDocument();
+  });
+
+  it("opens Support below T&C's in the desktop account menu", async () => {
+    vi.stubEnv("VITE_APP_VERSION", "0.8.18");
+    setMatchMedia(false);
+    renderLayout();
+
+    fireEvent.click(screen.getByLabelText("Open account menu"));
+    const support = screen.getByRole("menuitem", { name: "Support" });
+    expect(
+      screen.getByRole("menuitem", { name: "T&C's" }).nextElementSibling,
+    ).toBe(support);
+    fireEvent.click(support);
+
+    const dialog = screen.getByRole("dialog", {
+      name: "AdventureMeets Support",
+    });
+    expect(dialog).toHaveTextContent("Adventuremeets 0.8.18");
+    expect(dialog).toHaveTextContent(
+      "Please contact support@adventuremeets.com if you require assistance.",
+    );
+    expect(
+      screen.getByRole("link", { name: "support@adventuremeets.com" }),
+    ).toHaveAttribute("href", "mailto:support@adventuremeets.com");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "AdventureMeets Support" }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("opens Support from mobile navigation", () => {
+    setMatchMedia(true);
+    renderLayout();
+
+    fireEvent.click(screen.getByLabelText("Open navigation"));
+    const support = screen.getByRole("button", { name: "Support" });
+    expect(
+      screen.getByRole("button", { name: "T&C's" }).nextElementSibling,
+    ).toBe(support);
+    fireEvent.click(support);
+
+    expect(
+      screen.getByRole("dialog", { name: "AdventureMeets Support" }),
+    ).toBeInTheDocument();
   });
 
   it("shows and dismisses the maintenance notice", () => {
