@@ -44,7 +44,7 @@ for DIR in $WEB_PROJECTS; do
     cd $DIR
     NPM=$(get_package_manager)
     $NPM install
-    $NPM run build
+    VITE_APP_VERSION="$VERSION" $NPM run build
     cd $OLDPWD
     WAR_FILE="${APP_NAME}-${ENVIRONMENT}-${DIR}-latest.tgz"
     echo "Creating war file $CI_DIR/../dist/$WAR_FILE"
