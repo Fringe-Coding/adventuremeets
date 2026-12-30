@@ -278,11 +278,10 @@ export const LimitsStep = ({
                 <br />
                 <br />
                 The capacity and waitlist numbers are not hard limits, but they
-                will be used to automatically approve or waitlist applications
-                if auto-approval is enabled. If you do set a waitlist size, the
-                meet will close automatically when the waitlist is full. Other
-                than that, you can approve or waitlist as many applicants as you
-                like, even if it exceeds the capacity or waitlist size.
+                will be used to automatically approve, waitlist or reject
+                applications if auto-approval is enabled. If not enabled you can
+                manually approve or reject applications regardless of the
+                limits.
                 <br />
                 <br />
                 You can come back and edit all these setting later, but bear in
