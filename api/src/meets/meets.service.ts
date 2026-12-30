@@ -2199,17 +2199,30 @@ export class MeetsService {
     options?: {
       resetCancelledToPending?: boolean;
       paymentAdjustmentUserId?: string;
+      allowUnlistedGuests?: boolean;
     },
   ) {
     try {
       const updated = await this.db.getClient().transaction(async (trx) => {
         let guestsList: GuestInputDto[] | undefined;
         if (dto.guests !== undefined) {
-          const meet = await trx("meets")
-            .where({ id: meetId })
-            .first("named_guests", "max_guests");
-          if (!meet) throw new NotFoundException("Meet not found");
-          guestsList = this.validateGuests(meet, dto.guests, dto.guestsList);
+          if (options?.allowUnlistedGuests) {
+            const attendee = await trx("meet_attendees")
+              .where({ meet_id: meetId, id: attendeeId })
+              .forUpdate()
+              .first("guests_list");
+            if (!attendee) throw new NotFoundException("Attendee not found");
+            const existingGuests = Array.isArray(attendee.guests_list)
+              ? attendee.guests_list
+              : [];
+            guestsList = (dto.guestsList ?? existingGuests).slice(0, dto.guests);
+          } else {
+            const meet = await trx("meets")
+              .where({ id: meetId })
+              .first("named_guests", "max_guests");
+            if (!meet) throw new NotFoundException("Meet not found");
+            guestsList = this.validateGuests(meet, dto.guests, dto.guestsList);
+          }
         }
         const guardianName =
           dto.GuardianName ?? (dto as any).guardianName ?? undefined;

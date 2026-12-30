@@ -1197,6 +1197,54 @@ describe("MeetsService", () => {
     );
   });
 
+  it("lets organisers change guest counts without names while retaining existing guest details", async () => {
+    const meetBuilder = buildBuilder();
+    meetBuilder.first.mockResolvedValue({ named_guests: true, max_guests: 3 });
+    const attendeeBuilder = buildBuilder();
+    const existingGuests = [{ name: "Alex", isMinor: false }];
+    attendeeBuilder.first.mockResolvedValue({ guests_list: existingGuests });
+    attendeeBuilder.update.mockResolvedValue([{ id: "attendee-1" }]);
+    const client: any = (table: string) => {
+      if (table === "meets") return meetBuilder;
+      if (table === "meet_attendees") return attendeeBuilder;
+      return buildBuilder();
+    };
+    client.transaction = jest.fn(async (callback: any) => callback(client));
+    const service = new MeetsService(
+      { getClient: () => client } as unknown as DatabaseService,
+      {} as ObjectStorageService,
+    );
+
+    await service.updateAttendee(
+      "meet-1",
+      "attendee-1",
+      { guests: 2 },
+      { allowUnlistedGuests: true },
+    );
+    expect(attendeeBuilder.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        guests: 2,
+        guests_list: JSON.stringify(existingGuests),
+      }),
+      ["*"],
+    );
+
+    await service.updateAttendee(
+      "meet-1",
+      "attendee-1",
+      { guests: 0 },
+      { allowUnlistedGuests: true },
+    );
+    expect(attendeeBuilder.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ guests: 0, guests_list: "[]" }),
+      ["*"],
+    );
+
+    await expect(
+      service.updateAttendee("meet-1", "attendee-1", { guests: 2 }),
+    ).rejects.toThrow("Each guest must have a name");
+  });
+
   it("reduces the inviting attendee's guest count when a guest signs up", async () => {
     const meetBuilder = buildBuilder();
     meetBuilder.first.mockResolvedValue({ auto_placement: false });

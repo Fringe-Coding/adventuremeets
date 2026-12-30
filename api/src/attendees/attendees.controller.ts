@@ -582,7 +582,7 @@ export class AttendeesController {
       meetId,
       attendeeId,
       dto,
-      { paymentAdjustmentUserId: user.id },
+      { paymentAdjustmentUserId: user.id, allowUnlistedGuests: true },
     );
     if (
       Object.keys(dto).length > 0 &&

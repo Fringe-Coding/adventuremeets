@@ -1022,7 +1022,7 @@ describe("AttendeesController", () => {
       "meet-1",
       "attendee-1",
       dto,
-      { paymentAdjustmentUserId: "user-1" },
+      { paymentAdjustmentUserId: "user-1", allowUnlistedGuests: true },
     );
     expect(auditLogService.addRecord).toHaveBeenCalledWith({
       orgId: "org-1",
@@ -1072,7 +1072,7 @@ describe("AttendeesController", () => {
       "meet-1",
       "attendee-1",
       { amountDueCents: 10000, amountPaidCents: 5000 },
-      { paymentAdjustmentUserId: "user-1" },
+      { paymentAdjustmentUserId: "user-1", allowUnlistedGuests: true },
     );
     expect(auditLogService.addRecord).not.toHaveBeenCalled();
   });
@@ -1120,8 +1120,8 @@ describe("AttendeesController", () => {
     );
   });
 
-  it("allows attendee updates from an admin who is not the meet organizer", async () => {
-    const dto = { status: "checked-in" };
+  it("allows an admin to change guest counts for another organizer's meet", async () => {
+    const dto = { guests: 1 };
     (meetsService.findOne as jest.Mock).mockResolvedValue({
       ...meet,
       organizerId: "user-2",
@@ -1130,20 +1130,20 @@ describe("AttendeesController", () => {
       (_user, _orgId, role) => role === "organizer" || role === "admin",
     );
     (meetsService.updateAttendee as jest.Mock).mockResolvedValue({
-      attendee: { id: "attendee-1", status: "checked-in" },
+      attendee: { id: "attendee-1", guests: 1 },
     });
 
     await expect(
-      controller.update("meet-1", "attendee-1", dto, user),
+      controller.update("meet-1", "attendee-1", dto, adminUser),
     ).resolves.toEqual({
-      attendee: { id: "attendee-1", status: "checked-in" },
+      attendee: { id: "attendee-1", guests: 1 },
     });
 
     expect(meetsService.updateAttendee).toHaveBeenCalledWith(
       "meet-1",
       "attendee-1",
       dto,
-      { paymentAdjustmentUserId: "user-1" },
+      { paymentAdjustmentUserId: "admin-1", allowUnlistedGuests: true },
     );
   });
 
