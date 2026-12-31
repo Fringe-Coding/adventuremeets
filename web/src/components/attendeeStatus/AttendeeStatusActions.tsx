@@ -48,7 +48,7 @@ export function AttendeeStatusActions({
     amountDueCents > amountPaidCents &&
     attendeeStatus === AttendeeStatusEnum.Confirmed;
   const paymentPaid =
-    amountDueCents > 0 &&
+    (amountDueCents > 0 || (meet.costCents ?? 0) > 0) &&
     amountPaidCents >= amountDueCents &&
     attendeeStatus === AttendeeStatusEnum.Confirmed;
   const canShowPayment = [

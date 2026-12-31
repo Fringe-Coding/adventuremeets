@@ -200,6 +200,47 @@ describe("AttendeePayments", () => {
     );
   });
 
+  it("shows a paid badge when a paid meet has no amount due", () => {
+    render(
+      <AttendeePayments
+        meetId="meet-1"
+        attendeeId="attendee-1"
+        meetCostCents={10000}
+        amountDueCents={0}
+        amountPaidCents={0}
+        attendeeStatus="confirmed"
+        currencySymbol="R"
+        canManageMeet
+      />,
+    );
+
+    expect(screen.getByText("R0.00 due")).toBeInTheDocument();
+    expect(screen.getByText("PAID").closest(".MuiChip-root")).toHaveClass(
+      "MuiChip-colorSuccess",
+    );
+  });
+
+  it.each(["pending", "waitlisted", "rejected"])(
+    "does not show paid for a %s attendee before the amount due is set",
+    (attendeeStatus) => {
+      render(
+        <AttendeePayments
+          meetId="meet-1"
+          attendeeId="attendee-1"
+          meetCostCents={10000}
+          amountDueCents={0}
+          amountPaidCents={0}
+          attendeeStatus={attendeeStatus}
+          currencySymbol="R"
+          canManageMeet
+        />,
+      );
+
+      expect(screen.queryByText("PAID")).not.toBeInTheDocument();
+      expect(screen.getByText("NOT PAID")).toBeInTheDocument();
+    },
+  );
+
   it("shows a red not paid badge when no amount has been paid", () => {
     render(
       <AttendeePayments

@@ -289,6 +289,7 @@ export function AttendeesIndemnityInfo({
               <AttendeePayments
                 meetId={meetId}
                 attendeeId={attendeeId}
+                meetCostCents={meetCostCents}
                 amountDueCents={amountDueCents}
                 amountPaidCents={amountPaidCents}
                 currencySymbol={currencySymbol}

@@ -18,10 +18,12 @@ import { useUpdateMeetAttendee } from "../../hooks/useUpdateMeetAttendee";
 import { useCreateStitchPaymentLink } from "../../hooks/useCreateStitchPaymentLink";
 import { useFetchMeet } from "../../hooks/useFetchMeet";
 import { useFetchOrganization } from "../../hooks/useFetchOrganization";
+import AttendeeStatusEnum from "../../types/AttendeeStatusEnum";
 
 type AttendeePaymentsProps = {
   meetId: string;
   attendeeId: string;
+  meetCostCents?: number;
   amountDueCents: number;
   amountPaidCents: number;
   currencySymbol?: string;
@@ -54,6 +56,7 @@ function parseCents(value: string): number | null {
 export function AttendeePayments({
   meetId,
   attendeeId,
+  meetCostCents = 0,
   amountDueCents,
   amountPaidCents,
   currencySymbol = "R",
@@ -76,22 +79,28 @@ export function AttendeePayments({
   const paidCents = parseCents(paid);
   const formatAmount = (cents: number) =>
     `${currencySymbol}${(cents / 100).toFixed(2)}`;
-  const paidInFull = amountDueCents > 0 && amountPaidCents >= amountDueCents;
+  const isAccepted = [
+    AttendeeStatusEnum.Confirmed,
+    AttendeeStatusEnum.CheckedIn,
+    AttendeeStatusEnum.Attended,
+  ].includes(attendeeStatus as AttendeeStatusEnum);
+  const paidInFull =
+    (amountDueCents > 0 || (meetCostCents > 0 && isAccepted)) &&
+    amountPaidCents >= amountDueCents;
   const canRequestPayment =
     Boolean(attendeeEmail?.trim()) &&
-    ["confirmed", "checked-in", "attended"].includes(attendeeStatus ?? "") &&
+    isAccepted &&
     amountDueCents > amountPaidCents;
   const partialAmount = `${currencySymbol}${
     amountPaidCents % 100 === 0
       ? amountPaidCents / 100
       : (amountPaidCents / 100).toFixed(2)
   }`;
-  const badge =
-    amountPaidCents <= 0
+  const badge = paidInFull
+    ? { label: "PAID", color: "success" as const }
+    : amountPaidCents <= 0
       ? { label: "NOT PAID", color: "error" as const }
-      : paidInFull
-        ? { label: "PAID", color: "success" as const }
-        : { label: `${partialAmount} PAID`, color: "warning" as const };
+      : { label: `${partialAmount} PAID`, color: "warning" as const };
 
   const openEditor = (element: HTMLElement) => {
     setDue((amountDueCents / 100).toFixed(2));
